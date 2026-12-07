@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { User } from '../types';
 import { apiFetch, AppMode, roleLabel } from '../api';
+import NotificationBell from './NotificationBell';
 
 export type NavTab =
   | 'pos'
@@ -203,18 +204,38 @@ export default function Layout({
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 lg:hidden">
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-stone-600 hover:bg-stone-100"
-          >
-            <MenuIcon className="h-5 w-5" />
-          </button>
-          <div className="flex items-center gap-2 font-extrabold text-stone-900">
-            <Flame className="h-5 w-5 text-red-600" />
-            GB HotDog
+        <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-2.5 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 lg:hidden cursor-pointer"
+              aria-label="Mở menu"
+            >
+              <MenuIcon className="h-5 w-5" />
+            </button>
+            <div className="flex items-center gap-2 font-extrabold text-stone-900 lg:hidden">
+              <Flame className="h-5 w-5 text-red-600" />
+              GB HotDog
+            </div>
+            <div className="hidden lg:flex items-center gap-2 text-xs text-stone-500">
+              <span className="font-bold text-stone-800">
+                {allowedNav.find((n) => n.id === activeTab)?.label}
+              </span>
+              {user.booth_name && (
+                <>
+                  <span>•</span>
+                  <span>{user.booth_name}</span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="text-xs font-semibold text-amber-600">{roleLabel(user.role)}</div>
+
+          <div className="flex items-center gap-2.5">
+            <NotificationBell user={user} onOpenInvoices={() => onChangeTab('invoices')} />
+            <div className="text-xs font-semibold text-amber-600 lg:hidden">
+              {roleLabel(user.role)}
+            </div>
+          </div>
         </header>
 
         {appMode === 'demo' && (

@@ -316,6 +316,39 @@ router.patch('/:id/status', authenticate, async (req, res) => {
     // Restore stock if cancelling a non-cancelled invoice; re-deduct if uncancelling
     if (inv.status !== 'cancelled' && status === 'cancelled') {
       await applyInvoiceStockEffect(conn, id, inv.booth_id, invItems, req.user.id, 'restore');
+
+      // Notify all active Admins + Managers of this booth when an order is cancelled
+      const [recipients] = await conn.query(
+        `SELECT id FROM users
+         WHERE is_active = 1
+           AND id <> ?
+           AND (role = 'admin' OR (role = 'manager' AND booth_id = ?))`,
+        [req.user.id, inv.booth_id]
+      );
+
+      if (recipients.length) {
+        const [[boothRow]] = await conn.query('SELECT name FROM booths WHERE id = ?', [inv.booth_id]);
+        const boothName = boothRow?.name || `Quầy #${inv.booth_id}`;
+        const formattedTotal = `${Math.round(Number(inv.total_amount)).toLocaleString('vi-VN')}đ`;
+        const finalReason = cancel_reason ? cancel_reason.trim() : inv.cancel_reason || 'Huỷ hoá đơn';
+        const actorRoleText =
+          req.user.role === 'staff'
+            ? 'Nhân viên'
+            : req.user.role === 'manager'
+            ? 'Quản lý'
+            : 'Admin';
+        const title = `Huỷ hoá đơn ${inv.invoice_code} (${formattedTotal})`;
+        const message = `${actorRoleText} ${req.user.full_name} tại ${boothName} đã huỷ hoá đơn ${inv.invoice_code} trị giá ${formattedTotal}. Lý do: ${finalReason}`;
+
+        for (const rec of recipients) {
+          await conn.query(
+            `INSERT INTO notifications
+              (recipient_user_id, type, title, message, invoice_id, booth_id, actor_user_id)
+             VALUES (?, 'invoice_cancelled', ?, ?, ?, ?, ?)`,
+            [rec.id, title, message, id, inv.booth_id, req.user.id]
+          );
+        }
+      }
     } else if (inv.status === 'cancelled' && status !== 'cancelled') {
       await applyInvoiceStockEffect(conn, id, inv.booth_id, invItems, req.user.id, 'deduct');
     }

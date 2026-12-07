@@ -920,11 +920,96 @@ export async function handleDemoRequest<T = any>(
 
     if (prevStatus !== 'cancelled' && nextStatus === 'cancelled') {
       applyInvoiceStockEffect(db, inv, user.id, 'restore');
+
+      // Notify all active Admins + Managers of this booth (excluding actor)
+      const recipients = db.users.filter(
+        (u) =>
+          u.is_active &&
+          u.id !== user.id &&
+          (u.role === 'admin' || (u.role === 'manager' && u.booth_id === inv.booth_id))
+      );
+      if (recipients.length) {
+        const boothObj = db.booths.find((b) => b.id === inv.booth_id);
+        const boothName = boothObj?.name || `Quầy #${inv.booth_id}`;
+        const formattedTotal = `${Math.round(inv.total_amount).toLocaleString('vi-VN')}đ`;
+        const actorRoleText =
+          user.role === 'staff' ? 'Nhân viên' : user.role === 'manager' ? 'Quản lý' : 'Admin';
+        const title = `Huỷ hoá đơn ${inv.invoice_code} (${formattedTotal})`;
+        const message = `${actorRoleText} ${user.full_name} tại ${boothName} đã huỷ hoá đơn ${inv.invoice_code} trị giá ${formattedTotal}. Lý do: ${inv.cancel_reason}`;
+        const createdAt = fmtDateTime(new Date());
+
+        for (const rec of recipients) {
+          db.notifications.unshift({
+            id: db.seq.notification++,
+            recipient_user_id: rec.id,
+            type: 'invoice_cancelled',
+            title,
+            message,
+            invoice_id: inv.id,
+            booth_id: inv.booth_id,
+            actor_user_id: user.id,
+            is_read: false,
+            read_at: null,
+            created_at: createdAt,
+          });
+        }
+      }
     } else if (prevStatus === 'cancelled' && nextStatus !== 'cancelled') {
       applyInvoiceStockEffect(db, inv, user.id, 'deduct');
     }
     saveDemoDb(db);
     return { message: 'Đã cập nhật trạng thái hoá đơn (Demo).' } as T;
+  }
+
+  // ---------------- NOTIFICATIONS ----------------
+  if (pathname === '/api/notifications' && method === 'GET') {
+    requireRole(user, 'admin', 'manager');
+    const mine = db.notifications
+      .filter((n) => n.recipient_user_id === user.id)
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id));
+
+    const unread_count = mine.filter((n) => !n.is_read).length;
+    const notifications = mine.slice(0, 40).map((n) => {
+      const b = n.booth_id ? db.booths.find((x) => x.id === n.booth_id) : null;
+      const inv = n.invoice_id ? db.invoices.find((x) => x.id === n.invoice_id) : null;
+      const actor = n.actor_user_id ? db.users.find((x) => x.id === n.actor_user_id) : null;
+      return {
+        ...n,
+        booth_name: b?.name || null,
+        invoice_code: inv?.invoice_code || null,
+        invoice_total: inv ? inv.total_amount : null,
+        actor_name: actor?.full_name || null,
+        actor_role: actor?.role || null,
+      };
+    });
+    return { unread_count, notifications } as T;
+  }
+
+  if (pathname === '/api/notifications/read-all' && method === 'POST') {
+    requireRole(user, 'admin', 'manager');
+    const nowStr = fmtDateTime(new Date());
+    for (const n of db.notifications) {
+      if (n.recipient_user_id === user.id && !n.is_read) {
+        n.is_read = true;
+        n.read_at = nowStr;
+      }
+    }
+    saveDemoDb(db);
+    return { message: 'Đã đánh dấu đọc tất cả (Demo).' } as T;
+  }
+
+  const notifReadMatch = pathname.match(/^\/api\/notifications\/(\d+)\/read$/);
+  if (notifReadMatch && method === 'PATCH') {
+    requireRole(user, 'admin', 'manager');
+    const target = db.notifications.find(
+      (n) => n.id === Number(notifReadMatch[1]) && n.recipient_user_id === user.id
+    );
+    if (target) {
+      target.is_read = true;
+      target.read_at = fmtDateTime(new Date());
+      saveDemoDb(db);
+    }
+    return { message: 'Đã đánh dấu đã đọc (Demo).' } as T;
   }
 
   // ---------------- PAYMENTS / BANK QR ----------------

@@ -238,3 +238,21 @@ export interface InvoiceQrData {
   qr_payload?: string;
   qr_data_url?: string;
 }
+
+export interface AppNotification {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  invoice_id: number | null;
+  invoice_code?: string | null;
+  invoice_total?: number | null;
+  booth_id: number | null;
+  booth_name?: string | null;
+  actor_user_id: number | null;
+  actor_name?: string | null;
+  actor_role?: string | null;
+  is_read: boolean;
+  read_at?: string | null;
+  created_at: string;
+}

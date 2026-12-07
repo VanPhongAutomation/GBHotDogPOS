@@ -205,6 +205,25 @@ async function initDatabase() {
         CONSTRAINT fk_bs_booth FOREIGN KEY (booth_id) REFERENCES booths(id) ON DELETE CASCADE,
         CONSTRAINT fk_bs_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+      CREATE TABLE IF NOT EXISTS notifications (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        recipient_user_id INT NOT NULL,
+        type VARCHAR(40) NOT NULL DEFAULT 'invoice_cancelled',
+        title VARCHAR(200) NOT NULL,
+        message TEXT NOT NULL,
+        invoice_id INT NULL,
+        booth_id INT NULL,
+        actor_user_id INT NULL,
+        is_read TINYINT(1) NOT NULL DEFAULT 0,
+        read_at DATETIME NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_notif_recipient FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE,
+        CONSTRAINT fk_notif_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE SET NULL,
+        CONSTRAINT fk_notif_booth FOREIGN KEY (booth_id) REFERENCES booths(id) ON DELETE SET NULL,
+        CONSTRAINT fk_notif_actor FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL,
+        INDEX idx_notif_recipient (recipient_user_id, is_read, created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `;
 
     await conn.query(schemaSql);

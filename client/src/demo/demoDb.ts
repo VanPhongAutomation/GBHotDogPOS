@@ -90,6 +90,20 @@ export interface DemoInvoiceRecord {
   items: InvoiceItem[];
 }
 
+export interface DemoNotificationRecord {
+  id: number;
+  recipient_user_id: number;
+  type: string;
+  title: string;
+  message: string;
+  invoice_id: number | null;
+  booth_id: number | null;
+  actor_user_id: number | null;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}
+
 export interface DemoDatabase {
   seq: {
     user: number;
@@ -100,6 +114,7 @@ export interface DemoDatabase {
     shift: number;
     invoice: number;
     bank: number;
+    notification: number;
   };
   users: DemoUserRecord[];
   booths: DemoBoothRecord[];
@@ -110,6 +125,7 @@ export interface DemoDatabase {
   shifts: DemoShiftRecord[];
   invoices: DemoInvoiceRecord[];
   bankSettings: BankSetting[];
+  notifications: DemoNotificationRecord[];
 }
 
 function pad2(n: number) {
@@ -607,6 +623,7 @@ export function createInitialDemoDb(): DemoDatabase {
       shift: 6,
       invoice: 8,
       bank: 2,
+      notification: 1,
     },
     users,
     booths,
@@ -617,6 +634,7 @@ export function createInitialDemoDb(): DemoDatabase {
     shifts,
     invoices,
     bankSettings,
+    notifications: [],
   };
 }
 
@@ -626,6 +644,8 @@ export function loadDemoDb(): DemoDatabase {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.menu)) {
+        if (!Array.isArray(parsed.notifications)) parsed.notifications = [];
+        if (!parsed.seq.notification) parsed.seq.notification = 1;
         return parsed as DemoDatabase;
       }
     }
