@@ -1,4 +1,22 @@
+import { handleDemoRequest } from './demo/demoApi';
+import { resetDemoDb } from './demo/demoDb';
+
+export type AppMode = 'production' | 'demo';
+
 const TOKEN_KEY = 'gb_hotdog_token';
+const MODE_KEY = 'gb_hotdog_app_mode';
+
+export function getAppMode(): AppMode {
+  return localStorage.getItem(MODE_KEY) === 'demo' ? 'demo' : 'production';
+}
+
+export function setAppMode(mode: AppMode) {
+  localStorage.setItem(MODE_KEY, mode);
+}
+
+export function resetDemoData() {
+  resetDemoDb();
+}
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -17,6 +35,11 @@ export async function apiFetch<T = any>(
   options: RequestInit = {}
 ): Promise<T> {
   const token = getToken();
+
+  if (getAppMode() === 'demo') {
+    return handleDemoRequest<T>(url, options, token);
+  }
+
   const headers = new Headers(options.headers || {});
 
   if (token) {

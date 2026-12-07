@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { apiFetch, clearToken, getToken } from './api';
+import {
+  apiFetch,
+  AppMode,
+  clearToken,
+  getAppMode,
+  getToken,
+  resetDemoData,
+  setAppMode,
+} from './api';
 import { User } from './types';
 import Layout, { NavTab } from './components/Layout';
 import LoginPage from './pages/LoginPage';
@@ -15,8 +23,10 @@ import UsersPage from './pages/UsersPage';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [appMode, setModeState] = useState<AppMode>(getAppMode());
   const [bootstrapping, setBootstrapping] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>('pos');
+  const [demoResetVersion, setDemoResetVersion] = useState(0);
 
   async function fetchMe() {
     if (!getToken()) {
@@ -26,6 +36,7 @@ export default function App() {
     try {
       const res = await apiFetch<{ user: User }>('/api/auth/me');
       setUser(res.user);
+      setModeState(getAppMode());
     } catch {
       clearToken();
       setUser(null);
@@ -38,14 +49,37 @@ export default function App() {
     fetchMe();
   }, []);
 
-  function handleLoginSuccess(u: User) {
+  function handleLoginSuccess(u: User, mode: AppMode) {
+    setModeState(mode);
     setUser(u);
     setActiveTab(u.role === 'admin' ? 'analytics' : 'pos');
   }
 
   function handleLogout() {
     clearToken();
+    setAppMode('production');
+    setModeState('production');
     setUser(null);
+  }
+
+  async function handleResetDemo() {
+    if (
+      !confirm(
+        'Reset toàn bộ dữ liệu Demo tạm (hoá đơn, tồn kho, menu, quầy, nhân sự, tài khoản QR) về trạng thái mẫu ban đầu?'
+      )
+    ) {
+      return;
+    }
+    resetDemoData();
+    try {
+      const res = await apiFetch<{ user: User }>('/api/auth/me');
+      setUser(res.user);
+      setDemoResetVersion((v) => v + 1);
+    } catch {
+      // Current demo user was a custom created user that no longer exists after reset
+      clearToken();
+      setUser(null);
+    }
   }
 
   if (bootstrapping) {
@@ -63,20 +97,24 @@ export default function App() {
   return (
     <Layout
       user={user}
+      appMode={appMode}
       activeTab={activeTab}
       onChangeTab={setActiveTab}
       onLogout={handleLogout}
       onPasswordChanged={fetchMe}
+      onResetDemo={appMode === 'demo' ? handleResetDemo : undefined}
     >
-      {activeTab === 'pos' && <PosPage user={user} />}
-      {activeTab === 'invoices' && <InvoicesPage user={user} />}
-      {activeTab === 'analytics' && user.role !== 'staff' && <AnalyticsPage user={user} />}
-      {activeTab === 'inventory' && user.role !== 'staff' && <InventoryPage user={user} />}
-      {activeTab === 'shifts' && <ShiftsPage user={user} />}
-      {activeTab === 'booths' && user.role !== 'staff' && <BoothsPage user={user} />}
-      {activeTab === 'menu' && user.role === 'admin' && <MenuPage />}
-      {activeTab === 'bank' && user.role === 'admin' && <BankSettingsPage />}
-      {activeTab === 'users' && user.role === 'admin' && <UsersPage />}
+      <div key={`${appMode}-${demoResetVersion}`} className="h-full">
+        {activeTab === 'pos' && <PosPage user={user} />}
+        {activeTab === 'invoices' && <InvoicesPage user={user} />}
+        {activeTab === 'analytics' && user.role !== 'staff' && <AnalyticsPage user={user} />}
+        {activeTab === 'inventory' && user.role !== 'staff' && <InventoryPage user={user} />}
+        {activeTab === 'shifts' && <ShiftsPage user={user} />}
+        {activeTab === 'booths' && user.role !== 'staff' && <BoothsPage user={user} />}
+        {activeTab === 'menu' && user.role === 'admin' && <MenuPage />}
+        {activeTab === 'bank' && user.role === 'admin' && <BankSettingsPage />}
+        {activeTab === 'users' && user.role === 'admin' && <UsersPage />}
+      </div>
     </Layout>
   );
 }
