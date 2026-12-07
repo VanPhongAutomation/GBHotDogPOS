@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { apiFetch, clearToken, getToken } from './api';
+import { User } from './types';
+import Layout, { NavTab } from './components/Layout';
+import LoginPage from './pages/LoginPage';
+import PosPage from './pages/PosPage';
+import InvoicesPage from './pages/InvoicesPage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import InventoryPage from './pages/InventoryPage';
+import BoothsPage from './pages/BoothsPage';
+import ShiftsPage from './pages/ShiftsPage';
+import MenuPage from './pages/MenuPage';
+import BankSettingsPage from './pages/BankSettingsPage';
+import UsersPage from './pages/UsersPage';
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [bootstrapping, setBootstrapping] = useState(true);
+  const [activeTab, setActiveTab] = useState<NavTab>('pos');
+
+  async function fetchMe() {
+    if (!getToken()) {
+      setBootstrapping(false);
+      return;
+    }
+    try {
+      const res = await apiFetch<{ user: User }>('/api/auth/me');
+      setUser(res.user);
+    } catch {
+      clearToken();
+      setUser(null);
+    } finally {
+      setBootstrapping(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchMe();
+  }, []);
+
+  function handleLoginSuccess(u: User) {
+    setUser(u);
+    setActiveTab(u.role === 'admin' ? 'analytics' : 'pos');
+  }
+
+  function handleLogout() {
+    clearToken();
+    setUser(null);
+  }
+
+  if (bootstrapping) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-stone-50 text-stone-500 text-sm font-medium">
+        Đang khởi động GB HotDog...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  return (
+    <Layout
+      user={user}
+      activeTab={activeTab}
+      onChangeTab={setActiveTab}
+      onLogout={handleLogout}
+      onPasswordChanged={fetchMe}
+    >
+      {activeTab === 'pos' && <PosPage user={user} />}
+      {activeTab === 'invoices' && <InvoicesPage user={user} />}
+      {activeTab === 'analytics' && user.role !== 'staff' && <AnalyticsPage user={user} />}
+      {activeTab === 'inventory' && user.role !== 'staff' && <InventoryPage user={user} />}
+      {activeTab === 'shifts' && <ShiftsPage user={user} />}
+      {activeTab === 'booths' && user.role !== 'staff' && <BoothsPage user={user} />}
+      {activeTab === 'menu' && user.role === 'admin' && <MenuPage />}
+      {activeTab === 'bank' && user.role === 'admin' && <BankSettingsPage />}
+      {activeTab === 'users' && user.role === 'admin' && <UsersPage />}
+    </Layout>
+  );
+}
