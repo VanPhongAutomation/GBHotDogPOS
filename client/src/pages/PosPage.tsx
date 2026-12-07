@@ -441,7 +441,15 @@ export default function PosPage({ user }: Props) {
         </div>
       </div>
 
-      <ReceiptModal invoice={issuedInvoice} onClose={() => setIssuedInvoice(null)} />
+      <ReceiptModal
+        invoice={issuedInvoice}
+        initialTab={
+          issuedInvoice?.payment_method === 'transfer' && issuedInvoice?.status === 'unpaid'
+            ? 'qr'
+            : 'bill'
+        }
+        onClose={() => setIssuedInvoice(null)}
+      />
     </div>
   );
 }
