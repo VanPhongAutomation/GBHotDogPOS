@@ -104,6 +104,21 @@ export interface DemoNotificationRecord {
   created_at: string;
 }
 
+export interface DemoCameraRecord {
+  id: number;
+  booth_id: number;
+  name: string;
+  stream_path: string;
+  rtsp_url: string | null;
+  mediamtx_host: string | null;
+  webrtc_port: number;
+  hls_port: number;
+  playback_mode: 'whep' | 'iframe' | 'hls';
+  is_active: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
 export interface DemoDatabase {
   seq: {
     user: number;
@@ -115,6 +130,7 @@ export interface DemoDatabase {
     invoice: number;
     bank: number;
     notification: number;
+    camera: number;
   };
   users: DemoUserRecord[];
   booths: DemoBoothRecord[];
@@ -126,6 +142,7 @@ export interface DemoDatabase {
   invoices: DemoInvoiceRecord[];
   bankSettings: BankSetting[];
   notifications: DemoNotificationRecord[];
+  cameras: DemoCameraRecord[];
 }
 
 function pad2(n: number) {
@@ -613,6 +630,37 @@ export function createInitialDemoDb(): DemoDatabase {
     },
   ];
 
+  const cameras: DemoCameraRecord[] = [
+    {
+      id: 1,
+      booth_id: 1,
+      name: 'Cam 1 — Quầy thu ngân & Bếp nóng',
+      stream_path: 'quay1-cam1',
+      rtsp_url: 'rtsp://admin:demo123@192.168.1.51:554/stream2',
+      mediamtx_host: null,
+      webrtc_port: 8889,
+      hls_port: 8888,
+      playback_mode: 'whep',
+      is_active: true,
+      notes: 'Lưu trữ thẻ nhớ microSD 128GB tại camera',
+      created_at: `${todayStr} 08:00:00`,
+    },
+    {
+      id: 2,
+      booth_id: 2,
+      name: 'Cam 2 — Khu bán hàng & Khách chờ',
+      stream_path: 'quay2-cam1',
+      rtsp_url: 'rtsp://admin:demo123@192.168.2.52:554/stream2',
+      mediamtx_host: null,
+      webrtc_port: 8889,
+      hls_port: 8888,
+      playback_mode: 'whep',
+      is_active: true,
+      notes: 'Lưu trữ thẻ nhớ microSD 128GB tại camera',
+      created_at: `${todayStr} 08:00:00`,
+    },
+  ];
+
   return {
     seq: {
       user: 6,
@@ -624,6 +672,7 @@ export function createInitialDemoDb(): DemoDatabase {
       invoice: 8,
       bank: 2,
       notification: 1,
+      camera: 3,
     },
     users,
     booths,
@@ -635,6 +684,7 @@ export function createInitialDemoDb(): DemoDatabase {
     invoices,
     bankSettings,
     notifications: [],
+    cameras,
   };
 }
 
@@ -646,6 +696,11 @@ export function loadDemoDb(): DemoDatabase {
       if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.menu)) {
         if (!Array.isArray(parsed.notifications)) parsed.notifications = [];
         if (!parsed.seq.notification) parsed.seq.notification = 1;
+        if (!Array.isArray(parsed.cameras)) {
+          const fresh = createInitialDemoDb();
+          parsed.cameras = fresh.cameras;
+          parsed.seq.camera = fresh.seq.camera;
+        }
         return parsed as DemoDatabase;
       }
     }

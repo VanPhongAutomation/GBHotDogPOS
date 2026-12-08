@@ -224,6 +224,24 @@ async function initDatabase() {
         CONSTRAINT fk_notif_actor FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL,
         INDEX idx_notif_recipient (recipient_user_id, is_read, created_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+      CREATE TABLE IF NOT EXISTS cameras (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        booth_id INT NOT NULL,
+        name VARCHAR(120) NOT NULL,
+        stream_path VARCHAR(120) NOT NULL UNIQUE,
+        rtsp_url VARCHAR(500) NULL,
+        mediamtx_host VARCHAR(255) NULL,
+        webrtc_port INT NOT NULL DEFAULT 8889,
+        hls_port INT NOT NULL DEFAULT 8888,
+        playback_mode ENUM('whep', 'iframe', 'hls') NOT NULL DEFAULT 'whep',
+        is_active TINYINT(1) NOT NULL DEFAULT 1,
+        notes VARCHAR(255) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_cam_booth FOREIGN KEY (booth_id) REFERENCES booths(id) ON DELETE CASCADE,
+        INDEX idx_cam_booth (booth_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `;
 
     await conn.query(schemaSql);

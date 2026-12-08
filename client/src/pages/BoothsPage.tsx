@@ -9,15 +9,17 @@ import {
   TrendingUp,
   UserCheck,
   Users,
+  Video,
 } from 'lucide-react';
 import { Booth, User } from '../types';
 import { apiFetch, formatVND, roleLabel } from '../api';
 
 interface Props {
   user: User;
+  onOpenCamera?: (boothId: number) => void;
 }
 
-export default function BoothsPage({ user }: Props) {
+export default function BoothsPage({ user, onOpenCamera }: Props) {
   const [booths, setBooths] = useState<Booth[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -252,14 +254,24 @@ export default function BoothsPage({ user }: Props) {
                 )}
               </div>
 
-              {user.role === 'admin' && (
-                <button
-                  onClick={() => toggleStatus(b)}
-                  className="mt-4 w-full rounded-xl border border-stone-200 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
-                >
-                  {b.status === 'active' ? 'Chuyển sang Nghỉ' : 'Mở lại hoạt động'}
-                </button>
-              )}
+              <div className="mt-4 flex gap-2">
+                {onOpenCamera && (
+                  <button
+                    onClick={() => onOpenCamera(b.id)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <Video className="h-3.5 w-3.5 text-red-600" /> Xem Camera
+                  </button>
+                )}
+                {user.role === 'admin' && (
+                  <button
+                    onClick={() => toggleStatus(b)}
+                    className="flex-1 rounded-xl border border-stone-200 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
+                  >
+                    {b.status === 'active' ? 'Chuyển Nghỉ' : 'Mở lại'}
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

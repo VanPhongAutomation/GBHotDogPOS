@@ -1012,6 +1012,151 @@ export async function handleDemoRequest<T = any>(
     return { message: 'Đã đánh dấu đã đọc (Demo).' } as T;
   }
 
+  // ---------------- CAMERAS (MediaMTX) ----------------
+  const sanitizeCamPath = (input: string) =>
+    String(input || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_\-/]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-/]+|[-/]+$/g, '')
+      .slice(0, 100);
+
+  if (pathname === '/api/cameras' && method === 'GET') {
+    requireRole(user, 'admin', 'manager');
+    const bFilter =
+      user.role === 'manager'
+        ? user.booth_id
+        : qs.get('booth_id')
+        ? Number(qs.get('booth_id'))
+        : null;
+    const isAdmin = user.role === 'admin';
+    const list = db.cameras
+      .filter((c) => {
+        const b = db.booths.find((x) => x.id === c.booth_id && !x.is_deleted);
+        if (!b) return false;
+        if (bFilter && c.booth_id !== bFilter) return false;
+        if (!isAdmin && !c.is_active) return false;
+        return true;
+      })
+      .map((c) => {
+        const b = db.booths.find((x) => x.id === c.booth_id);
+        return {
+          ...c,
+          booth_name: b?.name || '',
+          booth_address: b?.address || '',
+          booth_status: b?.status || 'active',
+          rtsp_url: isAdmin ? c.rtsp_url : null,
+          has_rtsp: Boolean(c.rtsp_url),
+        };
+      });
+    return { cameras: list } as T;
+  }
+
+  if (pathname === '/api/cameras/mediamtx-config' && method === 'GET') {
+    requireRole(user, 'admin');
+    const active = db.cameras.filter((c) => c.is_active);
+    const lines = [
+      '# GB HotDog — File cấu hình MediaMTX (Demo Export)',
+      'logLevel: info',
+      'api: yes',
+      'apiAddress: 127.0.0.1:9997',
+      'rtsp: yes',
+      'rtspAddress: :8554',
+      'webrtc: yes',
+      'webrtcAddress: :8889',
+      'webrtcAllowOrigin: "*"',
+      'webrtcLocalUDPAddress: :8189',
+      'hls: yes',
+      'hlsAddress: :8888',
+      'hlsAllowOrigin: "*"',
+      '',
+      'paths:',
+    ];
+    for (const c of active) {
+      const b = db.booths.find((x) => x.id === c.booth_id);
+      lines.push(`  # ${b?.name || ''} — ${c.name}`);
+      lines.push(`  ${c.stream_path}:`);
+      lines.push(`    source: '${c.rtsp_url || 'publisher'}'`);
+      lines.push('    sourceOnDemand: yes');
+      lines.push('    sourceOnDemandCloseAfter: 20s');
+      lines.push('    rtspTransport: tcp');
+      lines.push('    record: no');
+      lines.push('');
+    }
+    return { filename: 'mediamtx.yml', camera_count: active.length, yaml: lines.join('\n') } as T;
+  }
+
+  if (pathname === '/api/cameras/sync-mediamtx' && method === 'POST') {
+    requireRole(user, 'admin');
+    const count = db.cameras.filter((c) => c.is_active && c.rtsp_url).length;
+    return {
+      message: `Đã mô phỏng đồng bộ ${count} camera sang MediaMTX Control API (Chế độ Demo).`,
+      synced: count,
+      failed: [],
+    } as T;
+  }
+
+  if (pathname === '/api/cameras' && method === 'POST') {
+    requireRole(user, 'admin');
+    if (!body.booth_id) throw new Error('Vui lòng chọn điểm bán.');
+    if (!body.name || !String(body.name).trim()) throw new Error('Vui lòng nhập tên camera.');
+    const cleanPath = sanitizeCamPath(body.stream_path || `booth${body.booth_id}-${body.name}`);
+    if (!cleanPath) throw new Error('Stream path không hợp lệ.');
+    if (db.cameras.some((c) => c.stream_path === cleanPath)) {
+      throw new Error('Stream path này đã được dùng bởi camera khác.');
+    }
+    const newId = db.seq.camera++;
+    db.cameras.push({
+      id: newId,
+      booth_id: Number(body.booth_id),
+      name: String(body.name).trim(),
+      stream_path: cleanPath,
+      rtsp_url: body.rtsp_url ? String(body.rtsp_url).trim() : null,
+      mediamtx_host: body.mediamtx_host ? String(body.mediamtx_host).trim() : null,
+      webrtc_port: Number(body.webrtc_port || 8889),
+      hls_port: Number(body.hls_port || 8888),
+      playback_mode: ['whep', 'iframe', 'hls'].includes(body.playback_mode) ? body.playback_mode : 'whep',
+      is_active: body.is_active !== false,
+      notes: body.notes ? String(body.notes).trim() : null,
+      created_at: fmtDateTime(new Date()),
+    });
+    saveDemoDb(db);
+    return { id: newId, stream_path: cleanPath, message: 'Đã thêm camera mới (Demo).' } as T;
+  }
+
+  const camMatch = pathname.match(/^\/api\/cameras\/(\d+)$/);
+  if (camMatch && method === 'PUT') {
+    requireRole(user, 'admin');
+    const cam = db.cameras.find((c) => c.id === Number(camMatch[1]));
+    if (!cam) throw new Error('Không tìm thấy camera.');
+    if (body.booth_id !== undefined) cam.booth_id = Number(body.booth_id);
+    if (body.name !== undefined) cam.name = String(body.name).trim();
+    if (body.stream_path !== undefined) {
+      const cleanPath = sanitizeCamPath(body.stream_path);
+      if (db.cameras.some((c) => c.stream_path === cleanPath && c.id !== cam.id)) {
+        throw new Error('Stream path bị trùng với camera khác.');
+      }
+      cam.stream_path = cleanPath;
+    }
+    if (body.rtsp_url !== undefined) cam.rtsp_url = body.rtsp_url ? String(body.rtsp_url).trim() : null;
+    if (body.mediamtx_host !== undefined) cam.mediamtx_host = body.mediamtx_host ? String(body.mediamtx_host).trim() : null;
+    if (body.webrtc_port !== undefined) cam.webrtc_port = Number(body.webrtc_port || 8889);
+    if (body.hls_port !== undefined) cam.hls_port = Number(body.hls_port || 8888);
+    if (['whep', 'iframe', 'hls'].includes(body.playback_mode)) cam.playback_mode = body.playback_mode;
+    if (body.is_active !== undefined) cam.is_active = Boolean(body.is_active);
+    if (body.notes !== undefined) cam.notes = body.notes ? String(body.notes).trim() : null;
+    saveDemoDb(db);
+    return { message: 'Đã cập nhật camera (Demo).' } as T;
+  }
+
+  if (camMatch && method === 'DELETE') {
+    requireRole(user, 'admin');
+    db.cameras = db.cameras.filter((c) => c.id !== Number(camMatch[1]));
+    saveDemoDb(db);
+    return { message: 'Đã xoá camera (Demo).' } as T;
+  }
+
   // ---------------- PAYMENTS / BANK QR ----------------
   if (pathname === '/api/payments/banks' && method === 'GET') {
     return { banks: VIETNAM_BANKS } as T;

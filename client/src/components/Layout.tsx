@@ -17,6 +17,7 @@ import {
   Store,
   Users,
   UtensilsCrossed,
+  Video,
   X,
 } from 'lucide-react';
 import { User } from '../types';
@@ -31,6 +32,7 @@ export type NavTab =
   | 'inventory'
   | 'shifts'
   | 'booths'
+  | 'cameras'
   | 'menu'
   | 'bank'
   | 'users';
@@ -73,6 +75,7 @@ export default function Layout({
     { id: 'inventory', label: 'Kho & Nhập xuất', icon: Boxes, roles: ['admin', 'manager'] },
     { id: 'shifts', label: 'Ca làm việc', icon: CalendarClock, roles: ['admin', 'manager', 'staff'] },
     { id: 'booths', label: 'Điểm bán (Quầy)', icon: Store, roles: ['admin', 'manager'] },
+    { id: 'cameras', label: 'Giám sát Camera', icon: Video, roles: ['admin', 'manager'] },
     { id: 'menu', label: 'Quản lý Menu', icon: UtensilsCrossed, roles: ['admin'] },
     { id: 'bank', label: 'Ngân hàng & QR', icon: Landmark, roles: ['admin'] },
     { id: 'users', label: 'Người dùng', icon: Users, roles: ['admin'] },

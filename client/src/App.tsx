@@ -17,6 +17,7 @@ import InvoicesPage from './pages/InvoicesPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import InventoryPage from './pages/InventoryPage';
 import BoothsPage from './pages/BoothsPage';
+import CamerasPage from './pages/CamerasPage';
 import ShiftsPage from './pages/ShiftsPage';
 import MenuPage from './pages/MenuPage';
 import BankSettingsPage from './pages/BankSettingsPage';
@@ -27,6 +28,7 @@ export default function App() {
   const [appMode, setModeState] = useState<AppMode>(getAppMode());
   const [bootstrapping, setBootstrapping] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>('pos');
+  const [cameraBoothId, setCameraBoothId] = useState<number | null>(null);
   const [demoResetVersion, setDemoResetVersion] = useState(0);
   // Subscribe at app root so toggling VND <-> USD immediately updates all visible amounts
   useCurrency();
@@ -113,7 +115,18 @@ export default function App() {
         {activeTab === 'analytics' && user.role !== 'staff' && <AnalyticsPage user={user} />}
         {activeTab === 'inventory' && user.role !== 'staff' && <InventoryPage user={user} />}
         {activeTab === 'shifts' && <ShiftsPage user={user} />}
-        {activeTab === 'booths' && user.role !== 'staff' && <BoothsPage user={user} />}
+        {activeTab === 'booths' && user.role !== 'staff' && (
+          <BoothsPage
+            user={user}
+            onOpenCamera={(boothId) => {
+              setCameraBoothId(boothId);
+              setActiveTab('cameras');
+            }}
+          />
+        )}
+        {activeTab === 'cameras' && user.role !== 'staff' && (
+          <CamerasPage user={user} initialBoothId={cameraBoothId} />
+        )}
         {activeTab === 'menu' && user.role === 'admin' && <MenuPage />}
         {activeTab === 'bank' && user.role === 'admin' && <BankSettingsPage />}
         {activeTab === 'users' && user.role === 'admin' && <UsersPage />}

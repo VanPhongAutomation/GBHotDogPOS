@@ -1,0 +1,43 @@
+# ============================================================
+# GB HotDog — File cấu hình mẫu cho MediaMTX (Home Server + Tailscale)
+# Tải MediaMTX tại: https://github.com/bluenviron/mediamtx/releases
+# Đặt file này cạnh mediamtx.exe (đổi tên thành mediamtx.yml)
+# Bạn cũng có thể xuất tự động file này từ app GB HotDog -> Giám sát Camera -> Tải mediamtx.yml
+# ============================================================
+
+logLevel: info
+
+# Bật Control API nội bộ (chỉ nghe 127.0.0.1) để nút "Đồng bộ MediaMTX" trong GB HotDog hoạt động
+api: yes
+apiAddress: 127.0.0.1:9997
+
+rtsp: yes
+rtspAddress: :8554
+
+# WebRTC (độ trễ < 0.5 giây, phát mượt trên Chrome/Edge/Safari/Mobile qua Tailscale)
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigin: "*"
+webrtcLocalUDPAddress: :8189
+
+# HLS (dự phòng cho thiết bị cũ hoặc Safari)
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigin: "*"
+
+paths:
+  # Ví dụ Quầy 1 — dùng sub-stream (nhẹ băng thông, H.264), lưu trữ tại thẻ nhớ camera (record: no)
+  quay1-cam1:
+    source: 'rtsp://admin:MAT_KHAU@192.168.1.51:554/stream2'
+    sourceOnDemand: yes
+    sourceOnDemandCloseAfter: 20s
+    rtspTransport: tcp
+    record: no
+
+  # Ví dụ Quầy 2
+  quay2-cam1:
+    source: 'rtsp://admin:MAT_KHAU@192.168.2.52:554/stream2'
+    sourceOnDemand: yes
+    sourceOnDemandCloseAfter: 20s
+    rtspTransport: tcp
+    record: no

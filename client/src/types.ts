@@ -256,3 +256,24 @@ export interface AppNotification {
   read_at?: string | null;
   created_at: string;
 }
+
+export type CameraPlaybackMode = 'whep' | 'iframe' | 'hls';
+
+export interface BoothCamera {
+  id: number;
+  booth_id: number;
+  booth_name: string;
+  booth_address?: string;
+  booth_status?: 'active' | 'closed';
+  name: string;
+  stream_path: string;
+  rtsp_url?: string | null;
+  has_rtsp?: boolean;
+  mediamtx_host?: string | null;
+  webrtc_port: number;
+  hls_port: number;
+  playback_mode: CameraPlaybackMode;
+  is_active: boolean;
+  notes?: string | null;
+  created_at?: string;
+}
