@@ -3,6 +3,7 @@ import {
   BarChart3,
   Boxes,
   CalendarClock,
+  DollarSign,
   Flame,
   FlaskConical,
   KeyRound,
@@ -10,6 +11,7 @@ import {
   LogOut,
   Menu as MenuIcon,
   ReceiptText,
+  RefreshCw,
   RotateCcw,
   ShoppingBag,
   Store,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { User } from '../types';
 import { apiFetch, AppMode, roleLabel } from '../api';
+import { refreshUsdRate, toggleCurrencyMode, useCurrency } from '../currency';
 import NotificationBell from './NotificationBell';
 
 export type NavTab =
@@ -61,6 +64,7 @@ export default function Layout({
   const [pwdError, setPwdError] = useState('');
   const [pwdSuccess, setPwdSuccess] = useState('');
   const [pwdLoading, setPwdLoading] = useState(false);
+  const curr = useCurrency();
 
   const navItems: { id: NavTab; label: string; icon: typeof ShoppingBag; roles: string[] }[] = [
     { id: 'pos', label: 'Bán hàng (POS)', icon: ShoppingBag, roles: ['admin', 'manager', 'staff'] },
@@ -230,13 +234,68 @@ export default function Layout({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {/* Live USD/VND rate pill on desktop when USD is active */}
+            {curr.currency === 'USD' && (
+              <div className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800">
+                <span className="tabular-nums">
+                  1 USD = {curr.vndPerUsd.toLocaleString('vi-VN')}đ
+                </span>
+                <button
+                  type="button"
+                  onClick={() => refreshUsdRate(true)}
+                  disabled={curr.loading}
+                  className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                  title="Cập nhật tỉ giá USD từ Internet"
+                  aria-label="Cập nhật tỉ giá"
+                >
+                  <RefreshCw className={`h-3 w-3 ${curr.loading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            )}
+
+            {/* Currency Toggle Button (VND <-> USD) */}
+            <button
+              type="button"
+              onClick={toggleCurrencyMode}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                curr.currency === 'USD'
+                  ? 'border-emerald-500 bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
+                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+              }`}
+              title={
+                curr.currency === 'USD'
+                  ? `Đang hiển thị USD (1 USD = ${curr.vndPerUsd.toLocaleString('vi-VN')}đ). Bấm để quay về VND.`
+                  : 'Chuyển hiển thị số tiền sang USD (tỉ giá trực tuyến)'
+              }
+            >
+              <DollarSign className="h-3.5 w-3.5" />
+              <span>{curr.currency === 'USD' ? 'USD' : 'VND'}</span>
+            </button>
+
             <NotificationBell user={user} onOpenInvoices={() => onChangeTab('invoices')} />
             <div className="text-xs font-semibold text-amber-600 lg:hidden">
               {roleLabel(user.role)}
             </div>
           </div>
         </header>
+
+        {/* Compact mobile rate bar when USD is active */}
+        {curr.currency === 'USD' && (
+          <div className="sm:hidden flex items-center justify-between border-b border-emerald-200 bg-emerald-50 px-4 py-1.5 text-[11px] font-semibold text-emerald-800">
+            <span className="tabular-nums">
+              Tỉ giá trực tuyến: <strong>1 USD = {curr.vndPerUsd.toLocaleString('vi-VN')}đ</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => refreshUsdRate(true)}
+              disabled={curr.loading}
+              className="inline-flex items-center gap-1 rounded-lg bg-white border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+            >
+              <RefreshCw className={`h-3 w-3 ${curr.loading ? 'animate-spin' : ''}`} /> Cập nhật
+            </button>
+          </div>
+        )}
 
         {appMode === 'demo' && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 md:px-6 py-2 text-xs text-amber-900">

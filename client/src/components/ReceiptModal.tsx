@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Check, CheckCircle2, Copy, Printer, QrCode, ReceiptText, X } from 'lucide-react';
 import { Invoice, InvoiceQrData } from '../types';
-import { apiFetch, formatDateTime, formatVND, invoiceStatusMeta } from '../api';
+import { apiFetch, formatDateTime, formatVND, formatVndOnly, invoiceStatusMeta } from '../api';
+import { useCurrency } from '../currency';
 
 interface Props {
   invoice: Invoice | null;
@@ -22,6 +23,7 @@ export default function ReceiptModal({
   const [markingPaid, setMarkingPaid] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(invoice?.status || 'unpaid');
   const [viewTab, setViewTab] = useState<'bill' | 'qr'>(initialTab);
+  const curr = useCurrency();
 
   useEffect(() => {
     if (!invoice) {
@@ -263,6 +265,11 @@ export default function ReceiptModal({
                       }`}
                     >
                       {formatVND(qrData.amount)}
+                      {curr.currency === 'USD' && (
+                        <span className="ml-1.5 text-xs font-bold text-stone-500">
+                          ({formatVndOnly(qrData.amount)})
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center justify-center gap-1.5 text-xs text-stone-600">
                       <span>

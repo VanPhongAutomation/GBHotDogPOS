@@ -13,6 +13,7 @@ import {
 import { Award, CalendarClock, ReceiptText, Store, TrendingUp, Users } from 'lucide-react';
 import { Booth, RevenueAnalytics, User } from '../types';
 import { apiFetch, formatVND, roleLabel } from '../api';
+import { useCurrency } from '../currency';
 
 interface Props {
   user: User;
@@ -27,6 +28,15 @@ export default function AnalyticsPage({ user }: Props) {
   const [data, setData] = useState<RevenueAnalytics | null>(null);
   const [activeSubTab, setActiveSubTab] = useState<'booth' | 'shift' | 'staff' | 'items'>('booth');
   const [loading, setLoading] = useState(true);
+  const curr = useCurrency();
+
+  const formatAxisTick = (v: number) => {
+    if (curr.currency === 'USD') {
+      const usd = v / (curr.vndPerUsd || 25450);
+      return usd >= 100 ? `$${Math.round(usd)}` : `$${usd.toFixed(1)}`;
+    }
+    return `${Math.round(v / 1000)}k`;
+  };
 
   useEffect(() => {
     if (user.role === 'admin') {
@@ -180,7 +190,9 @@ export default function AnalyticsPage({ user }: Props) {
               Biểu đồ doanh thu theo{' '}
               {groupBy === 'day' ? 'Ngày' : groupBy === 'month' ? 'Tháng' : 'Năm'}
             </h2>
-            <p className="text-xs text-stone-500">Đơn vị: VNĐ (chỉ tính hoá đơn Đã thanh toán)</p>
+            <p className="text-xs text-stone-500">
+              Đơn vị: {curr.currency === 'USD' ? `USD (1 USD = ${curr.vndPerUsd.toLocaleString('vi-VN')}đ)` : 'VNĐ'} (chỉ tính hoá đơn Đã thanh toán)
+            </p>
           </div>
         </div>
         <div className="h-72 w-full">
@@ -206,7 +218,7 @@ export default function AnalyticsPage({ user }: Props) {
                 <YAxis
                   tick={{ fontSize: 12 }}
                   stroke="#78716c"
-                  tickFormatter={(v) => `${Math.round(v / 1000)}k`}
+                  tickFormatter={formatAxisTick}
                 />
                 <Tooltip
                   formatter={(value: any) => [formatVND(value), 'Doanh thu']}
@@ -260,7 +272,7 @@ export default function AnalyticsPage({ user }: Props) {
                   <BarChart data={data?.byBooth || []}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
                     <XAxis dataKey="booth_name" tick={{ fontSize: 11 }} />
-                    <YAxis tickFormatter={(v) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={formatAxisTick} tick={{ fontSize: 11 }} />
                     <Tooltip formatter={(v: any) => [formatVND(v), 'Doanh thu']} />
                     <Bar dataKey="revenue" fill="#f59e0b" radius={[8, 8, 0, 0]} />
                   </BarChart>

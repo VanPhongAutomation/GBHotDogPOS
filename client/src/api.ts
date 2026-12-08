@@ -1,5 +1,6 @@
 import { handleDemoRequest } from './demo/demoApi';
 import { resetDemoDb } from './demo/demoDb';
+import { formatMoney, formatVndOnly } from './currency';
 
 export type AppMode = 'production' | 'demo';
 
@@ -67,9 +68,10 @@ export async function apiFetch<T = any>(
 }
 
 export function formatVND(amount: number | string | null | undefined): string {
-  const n = Number(amount || 0);
-  return `${Math.round(n).toLocaleString('vi-VN')}đ`;
+  return formatMoney(amount);
 }
+
+export { formatVndOnly };
 
 export function formatNumber(n: number | string | null | undefined): string {
   const num = Number(n || 0);

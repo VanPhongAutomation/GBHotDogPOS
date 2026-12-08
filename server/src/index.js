@@ -56,7 +56,7 @@ app.get('/api/health', (_req, res) => {
 
 // Ensure DB schema is initialized before handling API routes
 app.use('/api', async (req, res, next) => {
-  if (req.path === '/health') return next();
+  if (req.path === '/health' || req.path === '/payments/exchange-rate') return next();
   try {
     await ensureSeeded();
     next();

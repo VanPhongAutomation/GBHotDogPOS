@@ -9,6 +9,7 @@ import {
   setAppMode,
 } from './api';
 import { User } from './types';
+import { useCurrency } from './currency';
 import Layout, { NavTab } from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import PosPage from './pages/PosPage';
@@ -27,6 +28,8 @@ export default function App() {
   const [bootstrapping, setBootstrapping] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>('pos');
   const [demoResetVersion, setDemoResetVersion] = useState(0);
+  // Subscribe at app root so toggling VND <-> USD immediately updates all visible amounts
+  useCurrency();
 
   async function fetchMe() {
     if (!getToken()) {

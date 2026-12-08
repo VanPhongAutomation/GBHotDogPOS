@@ -5,6 +5,43 @@ const { VIETNAM_BANKS, generateVietQrImage, sanitizeAscii } = require('../utils/
 
 const router = express.Router();
 
+let cachedRate = { vndPerUsd: 25450, updatedAt: null, fetchedAt: 0 };
+
+router.get('/exchange-rate', async (_req, res) => {
+  const ONE_HOUR = 60 * 60 * 1000;
+  if (cachedRate.fetchedAt && Date.now() - cachedRate.fetchedAt < ONE_HOUR) {
+    return res.json({
+      vnd_per_usd: cachedRate.vndPerUsd,
+      updated_at: cachedRate.updatedAt,
+      source: 'cache',
+    });
+  }
+  try {
+    const r = await fetch('https://open.er-api.com/v6/latest/USD');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    const rate = Number(data?.rates?.VND);
+    if (!Number.isFinite(rate) || rate < 10000) throw new Error('Invalid rate');
+    cachedRate = {
+      vndPerUsd: Math.round(rate),
+      updatedAt: data.time_last_update_utc || new Date().toISOString(),
+      fetchedAt: Date.now(),
+    };
+    return res.json({
+      vnd_per_usd: cachedRate.vndPerUsd,
+      updated_at: cachedRate.updatedAt,
+      source: 'live',
+    });
+  } catch (err) {
+    console.error('[PAYMENTS] Exchange rate fetch error:', err.message);
+    return res.json({
+      vnd_per_usd: cachedRate.vndPerUsd,
+      updated_at: cachedRate.updatedAt,
+      source: 'fallback',
+    });
+  }
+});
+
 async function resolveBankSettingForBooth(boothId) {
   const keys = boothId ? [`booth_${boothId}`, 'default'] : ['default'];
   const [rows] = await pool.query(
